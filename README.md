@@ -2,6 +2,8 @@
 
 유튜브 영상 링크 또는 검색어로 음악을 재생하는 개인 서버용 Node.js 봇입니다. `/play query:검색어`는 검색 결과 첫 곡을 선택합니다. 재생목록과 실시간 방송은 지원하지 않습니다.
 
+**PC를 꺼도 사용하려면 [무료 클라우드 배포 안내](docs/cloud-deploy.md)를 따라 Docker 기반 상시 서비스로 실행할 수 있습니다.** Northflank Sandbox를 후보로 준비했으며, 계정별 무료 범위와 실제 유튜브·디스코드 음성 연결은 배포 시 확인해야 합니다.
+
 ## 음질
 
 - 유튜브에서 사용 가능한 최상위 오디오 스트림을 요청합니다.
@@ -17,13 +19,13 @@ Node.js 22.12 이상과 Python 3.10 이상이 필요합니다. 이 프로젝트�
 ```powershell
 npm install
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -U "yt-dlp[default]"
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
 이미 설치되어 있다면 가상 환경을 다시 만들 필요가 없습니다. FFmpeg는 npm 의존성으로 설치됩니다. yt-dlp의 JavaScript 실행에는 현재 Node.js 실행 파일을 사용하며, `[default]` 설치는 유튜브 JS 챌린지 지원 패키지도 포함합니다.
 
-Linux에서는 `python3 -m venv .venv` 및 `.venv/bin/python -m pip install -U 'yt-dlp[default]'`를 사용하세요. ARM 등 지원하지 않는 플랫폼은 FFmpeg를 직접 설치하고 `FFMPEG_PATH`를 지정할 수 있습니다.
+Linux에서는 `python3 -m venv .venv` 및 `.venv/bin/python -m pip install -r requirements.txt`를 사용하세요. Docker 이미지는 시스템 FFmpeg를 사용하며 Python과 DAVE 의존성도 함께 설치합니다.
 
 ## 디스코드 연결
 
@@ -72,12 +74,16 @@ npm run doctor
 - 명령어 없음: 앱 ID/서버 ID와 초대 범위를 확인하고 `npm run register`를 다시 실행하세요.
 - `doctor`에 Node Opus 라이브러리가 없다고 나오는 것은 정상입니다. 이 봇은 FFmpeg의 libopus로 인코딩하고 Ogg Opus를 전달합니다.
 - 토큰 없이 실행하는 자동 검사는 대기열, 취소, 입력 제한 및 로컬 오디오 파이프라인을 확인합니다. 유튜브 서비스와 실제 디스코드 음성 채널의 연결 여부는 별도로 확인해야 합니다.
+- GitHub Actions와 Docker 빌드에서 자동 테스트·문법·런타임 의존성을 검사합니다. `.env` 없이 클라우드 런타임 환경변수로도 실행할 수 있습니다.
+- `HEALTH_PORT`를 설정하면 내부 `/live` 및 `/ready` 점검 주소를 제공합니다. 디스코드 연결이 기본 5분간 복구되지 않으면 프로세스를 종료해 호스팅의 재시작 정책이 작동하도록 합니다.
 
 참고: [Discord 음성 라이브러리](https://discordjs.guide/voice), [음성 비트레이트](https://support.discord.com/hc/en-us/articles/11635925354775-Audio-Bitrate-FAQ), [yt-dlp](https://github.com/yt-dlp/yt-dlp), [유튜브 JavaScript 지원](https://github.com/yt-dlp/yt-dlp/wiki/EJS).
 
 ## 이 환경의 검증 결과
 
-- 자동 검사 9개 통과: 입력 제한, 채널 비트레이트 제한, 대기열 전환·중단 및 실제 FFmpeg 48 kHz 스테레오 Opus 출력 확인.
+- 자동 검사 11개 통과: 입력 제한, 채널 비트레이트 제한, 대기열 전환·중단, 실제 FFmpeg 48 kHz 스테레오 Opus 출력, HTTP 상태 점검 및 연결 복구 제한 시간 확인.
 - 유튜브 검색어로 영상 정보를 가져오는 동작 확인.
 - 공개 영상에서 유튜브 → FFmpeg → Discord 오디오 리소스까지 Opus 패킷 100개를 읽는 통합 검사 통과.
+- Linux Docker 이미지 빌드·테스트 통과. CPU 0.2개·메모리 512MB 제한, 읽기 전용 파일시스템에서도 같은 공개 영상의 Opus 패킷 100개 수신 확인. 이는 짧은 샘플 검사이며 장시간 동시 재생 성능을 보장하지 않습니다.
+- 이미지에 `.env`가 없고 Linux DAVE 네이티브 모듈이 정상 로드되는 것을 확인했습니다.
 - 봇 토큰이 설정되지 않아 Discord 로그인, 명령어 등록, 실제 음성 채널 청취는 아직 검증하지 않았습니다.

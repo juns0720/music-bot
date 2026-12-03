@@ -17,6 +17,8 @@ export const config = {
   bitrate: integer('AUDIO_BITRATE_KBPS', 192, 16, 384) * 1000,
   idleMs: integer('IDLE_TIMEOUT_SECONDS', 120, 10, 3600) * 1000,
   maxQueue: integer('MAX_QUEUE_SIZE', 100, 1, 500),
+  healthPort: integer('HEALTH_PORT', 0, 0, 65535),
+  disconnectTimeoutMs: integer('DISCONNECT_TIMEOUT_SECONDS', 300, 60, 3600) * 1000,
   python: process.env.PYTHON_PATH || path.join(root, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'),
 };
 export function requireCredentials(register = false) {

@@ -4,11 +4,29 @@ import { config, requireCredentials } from './config.js';
 import { resolveTrack } from './media.js';
 import { MusicSession } from './session.js';
 import { outputBitrate } from './youtube.js';
+import { createHealthServer, ConnectionWatchdog } from './health.js';
 
 requireCredentials();
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
   allowedMentions: { parse: [] } });
 const sessions = new Map();
+const healthServer = config.healthPort ? createHealthServer(() => client.isReady()) : null;
+if (healthServer) {
+  // The platform uses an internal port; no public endpoint is needed.
+  await new Promise((resolve, reject) => {
+    healthServer.once('error', reject);
+    healthServer.listen(config.healthPort, '0.0.0.0', resolve);
+  });
+}
+const watchdog = new ConnectionWatchdog(config.disconnectTimeoutMs);
+const watchdogTimer = setInterval(() => {
+  if (watchdog.tick(client.isReady())) {
+    console.error('디스코드 연결이 장시간 복구되지 않아 재시작을 요청합니다.');
+    process.exitCode = 1;
+    shutdown();
+  }
+}, 15000);
+watchdogTimer.unref();
 const text = value => String(value).replace(/([\\`*_~|>])/g, '\\$1');
 
 function newSession(interaction, channel) {
@@ -120,7 +138,18 @@ client.on(Events.VoiceStateUpdate, (oldState, newState) => {
 });
 client.once(Events.ClientReady, ready => console.log(`${ready.user.tag}: 음악 봇 준비 완료`));
 client.on(Events.Error, () => console.error('디스코드 연결 오류가 발생했습니다.'));
-function shutdown() { for (const session of sessions.values()) session.close(); client.destroy(); }
+let shuttingDown = false;
+function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  clearInterval(watchdogTimer);
+  healthServer?.close();
+  healthServer?.closeAllConnections();
+  for (const session of sessions.values()) session.close();
+  void client.destroy();
+  // A stuck network or child process must not block the host's restart forever.
+  setTimeout(() => process.exit(process.exitCode || 0), 8000).unref();
+}
 process.once('SIGINT', shutdown);
 process.once('SIGTERM', shutdown);
 try { await client.login(config.token); }

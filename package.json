@@ -5,12 +5,12 @@
   "type": "module",
   "engines": { "node": ">=22.12.0" },
   "scripts": {
-    "start": "node --env-file=.env src/index.js",
-    "register": "node --env-file=.env src/register.js",
+    "start": "node --env-file-if-exists=.env src/start.js",
+    "register": "node --env-file-if-exists=.env src/register.js",
     "doctor": "node --env-file-if-exists=.env src/doctor.js",
     "test": "node --test",
     "smoke:youtube": "node scripts/smoke-youtube.js",
-    "check": "node --check src/index.js && node --check src/session.js && node --check src/media.js"
+    "check": "node scripts/check.js"
   },
   "dependencies": {
     "@discordjs/voice": "0.19.2",

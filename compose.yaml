@@ -1,0 +1,24 @@
+services:
+  music-bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HEALTH_PORT: "8080"
+      PYTHON_PATH: /opt/venv/bin/python
+      FFMPEG_PATH: /usr/bin/ffmpeg
+    # The bot makes outbound WebSocket/UDP connections. No public ports required.
+    stop_grace_period: 15s
+    read_only: true
+    tmpfs:
+      - /tmp:size=134217728,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 768m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

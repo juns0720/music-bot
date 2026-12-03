@@ -1,0 +1,22 @@
+name: Verify bot and deployment image
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image and run all offline tests
+        run: docker build --tag music-bot:test .
+      - name: Check installed runtime without Discord credentials
+        run: docker run --rm music-bot:test node src/doctor.js
+      - name: Ensure credentials were not copied into the image
+        run: docker run --rm music-bot:test node -e "if(require('node:fs').existsSync('/app/.env')) process.exit(1)"

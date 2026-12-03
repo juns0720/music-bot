@@ -1,0 +1,10 @@
+**
+!package.json
+!package-lock.json
+!requirements.txt
+!src/
+!src/**
+!scripts/
+!scripts/**
+!test/
+!test/**
